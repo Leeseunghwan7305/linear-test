@@ -1,0 +1,40 @@
+name: QA (manual)
+
+# 수동 호출 QA ("QA 해"). 실전에선 simulate 대신 실제 Playwright를 돌린다.
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: 'Linear 이슈 ID (예: SEU-2)'
+        required: true
+      simulate:
+        description: 'QA 결과 (실전에선 실제 테스트 결과로 대체)'
+        type: choice
+        options: [pass, fail]
+        default: pass
+
+jobs:
+  qa:
+    runs-on: [self-hosted, minipc]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: QA 실행
+        id: qa
+        env:
+          SIM: ${{ inputs.simulate }}
+        run: |
+          echo "🧪 QA 실행 중 (실전: docker로 Playwright E2E)"
+          if [ "$SIM" = "fail" ]; then
+            echo "result=fail" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=pass" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 결과를 Linear에 기록
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          ISSUE: ${{ inputs.issue }}
+          RESULT: ${{ steps.qa.outputs.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/scripts/linear_qa_report.py "$ISSUE" "$RESULT" "$RUN_URL"
