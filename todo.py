@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -6,6 +6,7 @@ class Todo:
     id: int
     title: str
     done: bool = False
+    comments: list = field(default_factory=list)
 
 
 class TodoList:
@@ -26,6 +27,13 @@ class TodoList:
 
     def complete(self, todo_id):
         self._get(todo_id).done = True
+
+    def add_comment(self, todo_id, text):
+        if not text or not text.strip():
+            raise ValueError("comment must not be empty")
+        todo = self._get(todo_id)
+        todo.comments.append(text)
+        return todo
 
     def delete(self, todo_id):
         self._get(todo_id)
