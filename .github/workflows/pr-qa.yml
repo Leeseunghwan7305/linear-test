@@ -1,0 +1,34 @@
+name: PR QA (pytest)
+
+# PR 생기면 자동으로 테스트 실행 → ✅/❌ 체크 + Linear 이슈에 기록. GitHub 러너(무료).
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run tests (pytest)
+        id: pytest
+        run: |
+          pip install -q pytest
+          set +e; pytest -q; code=$?; set -e
+          if [ "$code" -eq 5 ]; then echo "테스트 없음 — 통과 처리"; exit 0; fi
+          exit "$code"
+      - name: Report to Linear
+        if: always()
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          BRANCH: ${{ github.head_ref }}
+          OUTCOME: ${{ steps.pytest.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          ISSUE=$(printf '%s' "$BRANCH" | grep -oiE '[a-z]{2,5}-[0-9]+' | head -1 | tr '[:lower:]' '[:upper:]')
+          if [ -z "$ISSUE" ]; then echo "이슈 ID 없음, 스킵"; exit 0; fi
+          RES=pass; [ "$OUTCOME" != "success" ] && RES=fail
+          python3 .github/scripts/linear_pr_qa.py "$ISSUE" "$RES" "$RUN_URL"
