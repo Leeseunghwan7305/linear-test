@@ -36,6 +36,16 @@ class TodoListTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             t.delete(1)
 
+    def test_add_comment(self):
+        t = TodoList()
+        t.add("a")
+        t.add_comment(1, "hi")
+        self.assertEqual(t.list()[0].comments, ["hi"])
+        with self.assertRaises(ValueError):
+            t.add_comment(1, " ")
+        with self.assertRaises(KeyError):
+            t.add_comment(9, "x")
+
 
 if __name__ == "__main__":
     unittest.main()
