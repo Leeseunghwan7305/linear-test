@@ -36,6 +36,36 @@ class TodoListTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             t.delete(1)
 
+    def test_reply_to_comment(self):
+        t = TodoList()
+        t.add("a")
+        c = t.add_comment(1, "hi")
+        r = t.add_comment(1, "re", parent_id=c.id)
+        self.assertEqual(r.parent_id, c.id)
+        self.assertEqual(t.replies(c.id), [r])
+        self.assertEqual(len(t.comments(1)), 2)
+
+    def test_comment_validation(self):
+        t = TodoList()
+        t.add("a")
+        t.add("b")
+        c = t.add_comment(1, "hi")
+        with self.assertRaises(ValueError):
+            t.add_comment(1, " ")
+        with self.assertRaises(KeyError):
+            t.add_comment(1, "x", parent_id=99)
+        with self.assertRaises(KeyError):
+            t.add_comment(2, "x", parent_id=c.id)
+        with self.assertRaises(KeyError):
+            t.add_comment(9, "x")
+
+    def test_delete_removes_comments(self):
+        t = TodoList()
+        t.add("a")
+        t.add_comment(1, "hi")
+        t.delete(1)
+        self.assertEqual(t.comments(1), [])
+
 
 if __name__ == "__main__":
     unittest.main()
